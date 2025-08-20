@@ -52,6 +52,39 @@ pub fn name_to_mib(name: &[u8], mib: &mut [usize]) -> Result<()> {
     }
 }
 
+/// Uses the MIB `mib` as key to the _MALLCTL NAMESPACE_ and calls it.
+///
+/// The [`name_to_mib`] API translates a string of the key (e.g. `arenas.nbins`)
+/// to a `mib` (Management Information Base).
+pub fn call_mib(mib: &[usize]) -> Result<()> {
+    unsafe {
+        cvt(tikv_jemalloc_sys::mallctlbymib(
+            mib.as_ptr(),
+            mib.len(),
+            ptr::null_mut(),
+            ptr::null_mut(),
+            ptr::null_mut(),
+            0,
+        ))
+    }
+}
+
+/// Uses the null-terminated string `name` as key to the _MALLCTL NAMESPACE_ and
+/// calls it.
+pub fn call(name: &[u8]) -> Result<()> {
+    validate_name(name);
+
+    unsafe {
+        cvt(tikv_jemalloc_sys::mallctl(
+            name as *const _ as *const c_char,
+            ptr::null_mut(),
+            ptr::null_mut(),
+            ptr::null_mut(),
+            0,
+        ))
+    }
+}
+
 /// Uses the MIB `mib` as key to the _MALLCTL NAMESPACE_ and reads its value.
 ///
 /// The [`name_to_mib`] API translates a string of the key (e.g. `arenas.nbins`)
